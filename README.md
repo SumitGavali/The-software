@@ -50,7 +50,7 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Open the Vite URL (normally `http://localhost:5173`). Vite proxies `/api` requests to `http://127.0.0.1:8000`; `VITE_API_BASE_URL` can override the default `/api/v1`.
+Open the Vite URL (normally `http://localhost:5173`). Local Vite requests use `/api/v1` through the development proxy. Production builds default to the Render API at `https://the-software.onrender.com/api/v1`; set `VITE_API_BASE_URL` in the hosting provider to override it.
 
 ## Verification
 

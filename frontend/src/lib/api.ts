@@ -17,7 +17,7 @@ export class ApiError extends Error {
 }
 
 const DEFAULT_API_BASE = import.meta.env.PROD
-  ? 'https://rfq-intelligence-api.onrender.com/api/v1'
+  ? 'https://the-software.onrender.com/api/v1'
   : '/api/v1'
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE).replace(/\/$/, '')
 const TOKEN_KEY = 'rfq_access_token'

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: rfq-intelligence-api
+    name: the-software
     runtime: python
     region: singapore
     plan: 1c-2g
@@ -39,7 +39,7 @@ services:
     staticPublishPath: dist
     envVars:
       - key: VITE_API_BASE_URL
-        value: https://rfq-intelligence-api.onrender.com/api/v1
+        value: https://the-software.onrender.com/api/v1
       - key: VITE_GOOGLE_CLIENT_ID
         value: ""
     routes:
