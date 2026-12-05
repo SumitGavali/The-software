@@ -11,8 +11,8 @@ services:
     healthCheckPath: /api/v1/health/ready
     disk:
       name: uploaded-files
-      mountPath: /var/data
-      sizeGB: 10
+      mountPath: /opt/render/project/src/backend/storage
+      sizeGB: 5
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.3
