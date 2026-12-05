@@ -220,7 +220,7 @@ class ExtractedField(TimestampMixin, Base):
     normalised_value: Mapped[str | None] = mapped_column(Text)
     confidence: Mapped[float | None] = mapped_column(Numeric(5, 4))
     status: Mapped[str] = mapped_column(String(32), default="unconfirmed", nullable=False)
-    candidate_group: Mapped[str | None] = mapped_column(String(36))
+    candidate_group: Mapped[str | None] = mapped_column(String(255), nullable=True)
     evidence_id: Mapped[str | None] = mapped_column(ForeignKey("evidence_references.id"))
     evidence: Mapped[EvidenceReference | None] = relationship()
     review_reason: Mapped[str | None] = mapped_column(Text)
