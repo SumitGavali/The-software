@@ -546,20 +546,25 @@ function DocumentsPanel({ rfqId }: { rfqId: string }) {
     {uploadError && <div className="form-alert">{uploadError}</div>}
     <DataState isLoading={query.isLoading} error={query.error} retry={() => void query.refetch()}>
       {asPage(query.data).items.length ? <><p className="field-help">Supported formats: PDF, XLSX, CSV, EML, and common images. EML attachments are extracted when supported; skipped or unreadable attachments are reported on the parent email. MSG parsing and OCR are not available; scanned or unreadable files require manual review.</p>
-      <div className="table-scroll"><table><thead><tr><th>File</th><th>Processing</th><th>Uploaded</th><th>Size</th><th>Actions</th></tr></thead><tbody>
-        {asPage(query.data).items.map((document) => <tr key={document.id}><td><span className="file-name"><FileText size={16} />{document.original_filename ?? document.filename ?? document.name ?? 'Source document'}</span>{document.parent_document_name && <small className="sub-cell">Attachment from {document.parent_document_name}</small>}{document.extraction_warning && <small className="sub-cell">{document.extraction_warning}</small>}{document.attachment_report?.map((attachment, index) => <small className="sub-cell" key={`${attachment.filename}-${index}`}>Attachment {attachment.filename} ({attachment.mime_type}): {attachment.status === 'extracted' ? 'extracted as a child source document' : `not processed — ${attachment.reason ?? 'unknown reason'}`}</small>)}</td><td><StatusBadge value={document.processing_status ?? document.status} /></td><td>{formatDate(document.uploaded_at ?? document.created_at)}</td><td>{document.size_bytes ? `${(document.size_bytes / 1024).toFixed(0)} KB` : '—'}</td><td><button className="text-button" onClick={() => void downloadFile(`/documents/${encodeURIComponent(document.id)}/download`, document.original_filename ?? document.filename ?? 'source-file').catch((error) => setUploadError(queryErrorMessage(error)))}><Download size={14} /> Download</button>{['needs_attention', 'failed'].includes(document.processing_status ?? '') && <button className="text-button" onClick={async () => { const reason = window.prompt('Describe the manual review performed:'); if (!reason?.trim()) return; try { await api.post(`/documents/${encodeURIComponent(document.id)}/manual-review`, { reason }); await queryClient.invalidateQueries({ queryKey: ['rfq', rfqId, 'documents'] }); await queryClient.invalidateQueries({ queryKey: ['rfq', rfqId, 'readiness'] }) } catch (error) { setUploadError(queryErrorMessage(error)) } }}>Mark reviewed</button>}</td></tr>)}
-      </tbody></table></div></> : <EmptyState title="No source documents" detail="Add email, drawings, spreadsheets, specifications or images to start processing." action={<Button onClick={() => uploadRef.current?.click()}><Upload size={15} /> Upload files</Button>} />}
+        <div className="table-scroll"><table><thead><tr><th>File</th><th>Processing</th><th>Uploaded</th><th>Size</th><th>Actions</th></tr></thead><tbody>
+          {asPage(query.data).items.map((document) => <tr key={document.id}><td><span className="file-name"><FileText size={16} />{document.original_filename ?? document.filename ?? document.name ?? 'Source document'}</span>{document.parent_document_name && <small className="sub-cell">Attachment from {document.parent_document_name}</small>}{document.extraction_warning && <small className="sub-cell">{document.extraction_warning}</small>}{document.attachment_report?.map((attachment, index) => <small className="sub-cell" key={`${attachment.filename}-${index}`}>Attachment {attachment.filename} ({attachment.mime_type}): {attachment.status === 'extracted' ? 'extracted as a child source document' : `not processed — ${attachment.reason ?? 'unknown reason'}`}</small>)}</td><td><StatusBadge value={document.processing_status ?? document.status} /></td><td>{formatDate(document.uploaded_at ?? document.created_at)}</td><td>{document.size_bytes ? `${(document.size_bytes / 1024).toFixed(0)} KB` : '—'}</td><td><button className="text-button" onClick={() => void downloadFile(`/documents/${encodeURIComponent(document.id)}/download`, document.original_filename ?? document.filename ?? 'source-file').catch((error) => setUploadError(queryErrorMessage(error)))}><Download size={14} /> Download</button>{['needs_attention', 'failed'].includes(document.processing_status ?? '') && <button className="text-button" onClick={async () => { const reason = window.prompt('Describe the manual review performed:'); if (!reason?.trim()) return; try { await api.post(`/documents/${encodeURIComponent(document.id)}/manual-review`, { reason }); await queryClient.invalidateQueries({ queryKey: ['rfq', rfqId, 'documents'] }); await queryClient.invalidateQueries({ queryKey: ['rfq', rfqId, 'readiness'] }) } catch (error) { setUploadError(queryErrorMessage(error)) } }}>Mark reviewed</button>}</td></tr>)}
+        </tbody></table></div></> : <EmptyState title="No source documents" detail="Add email, drawings, spreadsheets, specifications or images to start processing." action={<Button onClick={() => uploadRef.current?.click()}><Upload size={15} /> Upload files</Button>} />}
     </DataState>
   </section>
 }
 
 async function downloadFile(path: string, filename: string) {
   const base = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(/\/$/, '')
-  const requestUrl = /^https?:\/\//i.test(path)
+
+  // FIX: If the path already contains /api/v1, use it exactly as the backend provided it.
+  const requestUrl = path.startsWith('/api/v1')
     ? path
-    : path.startsWith(base)
+    : /^https?:\/\//i.test(path)
       ? path
-      : `${base}${path.startsWith('/') ? path : `/${path}`}`
+      : path.startsWith(base)
+        ? path
+        : `${base}${path.startsWith('/') ? path : `/${path}`}`
+
   const response = await fetch(requestUrl, {
     credentials: 'include',
     headers: getAccessToken() ? { Authorization: `Bearer ${getAccessToken()}` } : undefined,
@@ -612,13 +617,13 @@ function EvidenceView({ evidence }: { evidence?: Evidence | Evidence[] }) {
       {item.document_id && <button className="text-button" onClick={() => void openSource(item)}>View source</button>}</div>
     {item.excerpt && <blockquote>{item.excerpt}</blockquote>}
   </div>)}
-  {view && <div className="modal-backdrop" role="presentation" onClick={(event) => event.target === event.currentTarget && closePreview()}><section className="modal source-modal" role="dialog" aria-modal="true" aria-labelledby="source-title">
-    <div className="modal-heading"><div><h2 id="source-title">{view.document_name ?? 'Source evidence'}</h2><p>{view.page ? `Page ${view.page}` : view.sheet ? `${view.sheet} ${view.cell ?? ''}` : view.region ?? ''}</p></div><button className="icon-button" aria-label="Close" onClick={closePreview}><X size={18} /></button></div>
-    {view.excerpt && <blockquote className="source-excerpt">{view.excerpt}</blockquote>}
-    <div className="source-frame">{loadingPreview ? <LoadingState label="Loading authorised source…" /> : previewError ? <div className="source-error">{previewError}</div> : previewUrl && <iframe title="Authorised source document" src={`${previewUrl}${view.page ? `#page=${view.page}` : ''}`} />}</div>
-    <p className="field-help">Evidence location: {view.region ?? view.cell ?? (view.page ? `page ${view.page}` : 'source document')}. Exact positioning depends on document type and backend viewer support.</p>
-  </section></div>}
-</div>
+    {view && <div className="modal-backdrop" role="presentation" onClick={(event) => event.target === event.currentTarget && closePreview()}><section className="modal source-modal" role="dialog" aria-modal="true" aria-labelledby="source-title">
+      <div className="modal-heading"><div><h2 id="source-title">{view.document_name ?? 'Source evidence'}</h2><p>{view.page ? `Page ${view.page}` : view.sheet ? `${view.sheet} ${view.cell ?? ''}` : view.region ?? ''}</p></div><button className="icon-button" aria-label="Close" onClick={closePreview}><X size={18} /></button></div>
+      {view.excerpt && <blockquote className="source-excerpt">{view.excerpt}</blockquote>}
+      <div className="source-frame">{loadingPreview ? <LoadingState label="Loading authorised source…" /> : previewError ? <div className="source-error">{previewError}</div> : previewUrl && <iframe title="Authorised source document" src={`${previewUrl}${view.page ? `#page=${view.page}` : ''}`} />}</div>
+      <p className="field-help">Evidence location: {view.region ?? view.cell ?? (view.page ? `page ${view.page}` : 'source document')}. Exact positioning depends on document type and backend viewer support.</p>
+    </section></div>}
+  </div>
 }
 
 function FindingActions({ finding, rfqId, resource, choices = ['confirm', 'edit', 'reject'] }: {
@@ -825,15 +830,15 @@ function RevisionsPanel({ rfqId }: { rfqId: string }) {
                 const revisionId = label.id
                 const reason = revisionId ? designationReasons[revisionId] ?? '' : ''
                 return <article className="finding-card" key={revisionId ?? `${revision.id}-${label.label}`}>
-                <div className="finding-card-heading">
-                  <div><strong>{label.part_number ? `Part ${label.part_number} · ` : ''}Revision {label.label ?? 'unknown'}</strong><small>{revision.document_name}</small></div>
-                  <StatusBadge value={label.status ?? 'undesignated'} />
-                </div>
-                {label.status !== 'current' && revisionId && label.status !== 'instruction' && <div className="inline-review-form">
-                  <label>Reason for current designation<input value={reason} onChange={(event) => setDesignationReasons((current) => ({ ...current, [revisionId]: event.target.value }))} /></label>
-                  <Button className="small-button" disabled={!reason.trim() || designate.isPending} onClick={() => designate.mutate({ revisionId, reason: reason.trim() })}>{designate.isPending ? 'Saving…' : 'Designate as current'}</Button>
-                </div>}
-              </article>
+                  <div className="finding-card-heading">
+                    <div><strong>{label.part_number ? `Part ${label.part_number} · ` : ''}Revision {label.label ?? 'unknown'}</strong><small>{revision.document_name}</small></div>
+                    <StatusBadge value={label.status ?? 'undesignated'} />
+                  </div>
+                  {label.status !== 'current' && revisionId && label.status !== 'instruction' && <div className="inline-review-form">
+                    <label>Reason for current designation<input value={reason} onChange={(event) => setDesignationReasons((current) => ({ ...current, [revisionId]: event.target.value }))} /></label>
+                    <Button className="small-button" disabled={!reason.trim() || designate.isPending} onClick={() => designate.mutate({ revisionId, reason: reason.trim() })}>{designate.isPending ? 'Saving…' : 'Designate as current'}</Button>
+                  </div>}
+                </article>
               })}
           </div>
           <p className="field-help">Only a drawing explicitly designated by an estimator is treated as current. Designation requires a reason and is audited; unselected drawings remain historical or unconfirmed.</p>
@@ -1154,7 +1159,7 @@ export function ReportsPage() {
       {downloadError && <div className="form-alert">{downloadError}</div>}
       {createExport.isSuccess && <div className="positive-note"><Check size={15} /> Export request submitted. Refresh the list to check job status.</div>}
       <DataState isLoading={exportsQuery.isLoading} error={exportsQuery.error} retry={() => void exportsQuery.refetch()}>
-        {exportRows.length ? <div className="table-scroll"><table><thead><tr><th>Export</th><th>Format</th><th>Status</th><th>Requested</th><th>Unresolved warning</th><th>Download</th></tr></thead><tbody>{exportRows.map((job) => <tr key={job.id}><td>{job.filename ?? `Export ${job.id}`}</td><td>{job.format?.toUpperCase() ?? '—'}</td><td><StatusBadge value={job.status} /></td><td>{formatDate(job.created_at)}</td><td>{job.include_unresolved ? 'Included and labelled' : '—'}</td><td>{job.download_url || job.status === 'completed' ? <button className="text-button" onClick={() => void downloadFile(job.download_url ?? `/exports/${encodeURIComponent(job.id)}/download`, job.filename ?? `rfq-export.${job.format === 'pdf' ? 'pdf' : 'xlsx'}`).catch((error) => setDownloadError(queryErrorMessage(error)))}><Download size={14} /> Download</button> : <span className="muted">Available when complete</span>}</td></tr>)}</tbody></table></div> : <EmptyState title="No exports yet" detail="Create an Excel or PDF handoff after reviewing an RFQ." />}
+        {exportRows.length ? <div className="table-scroll"><table><thead><tr><th>Export</th><th>Format</th><th>Status</th><th>Requested</th><th>Unresolved warning</th><th>Download</th></tr></thead><tbody>{exportRows.map((job) => <tr key={job.id}><td>{job.filename ?? `Export ${job.id}`}</td><td>{job.format?.toUpperCase() ?? '—'}</td><td><StatusBadge value={job.status} /></td><td>{formatDate(job.created_at)}</td><td>{job.include_unresolved ? 'Included and labelled' : '—'}</td><td>{job.download_url || job.status === 'completed' ? <button className="text-button" onClick={() => void downloadFile(job.download_url || `/api/v1/exports/${encodeURIComponent(job.id)}/download`, job.filename ?? `rfq-export.${job.format === 'pdf' ? 'pdf' : 'xlsx'}`).catch((error) => setDownloadError(queryErrorMessage(error)))}><Download size={14} /> Download</button> : <span className="muted">Available when complete</span>}</td></tr>)}</tbody></table></div> : <EmptyState title="No exports yet" detail="Create an Excel or PDF handoff after reviewing an RFQ." />}
       </DataState>
     </section>}
     {tab === 'processing' && <section className="panel"><div className="section-title"><div><h2>Processing queue</h2><p>Processing status is separate from RFQ review lifecycle.</p></div><Button variant="secondary" onClick={() => void jobsQuery.refetch()}><RefreshCw size={14} /> Refresh</Button></div>
