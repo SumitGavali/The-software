@@ -1554,6 +1554,9 @@ def _process_job_locked(job_id: str) -> None:
         for attachment_job_id in attachment_job_ids:
             enqueue(attachment_job_id)
     except Exception as exc:
+        import traceback
+        traceback.print_exc()
+        print(f"Processing failed for job {job_id}: {str(exc)}")
         db.rollback()
         if job is not None:
             job = db.get(ProcessingJob, job_id)

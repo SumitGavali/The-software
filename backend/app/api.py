@@ -750,7 +750,13 @@ async def upload_documents(
             )
         )
         if job:
-            enqueue(job.id)
+            from app.services.pipeline import _process_job
+            try:
+                _process_job(job.id)
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                print(f"Processing failed: {str(e)}")
     return [{
         "id": doc.id,
         "filename": doc.original_filename,
