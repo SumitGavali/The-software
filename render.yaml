@@ -8,7 +8,7 @@ services:
     buildCommand: pip install -r requirements.txt
     preDeployCommand: python -m alembic upgrade head
     startCommand: python -m alembic upgrade head && python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /api/v1/health
+    healthCheckPath: /api/v1/health/ready
     disk:
       name: uploaded-files
       mountPath: /var/data

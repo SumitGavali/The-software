@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
-from app.database import Base, build_engine
+from app.database import Base, build_engine, get_db
 from app.main import app
 from app.models import Membership, Organisation, User
 from app.security import hash_password, issue_token
@@ -90,10 +90,34 @@ def test_file_validation_rejects_bad_pdf_and_unsupported_archives(test_context):
 def test_authentication_and_health_routes(test_context):
     client = test_context["client"]
     assert client.get("/api/v1/health").json() == {"status": "ok"}
+    assert client.get("/api/v1/health/ready").json() == {
+        "status": "ready",
+        "database": "connected",
+    }
     login = client.post("/api/v1/auth/login", json={"email": "admin@example.com", "password": "test-password-123"})
     assert login.status_code == 200, login.text
     assert login.json()["access_token"]
     assert client.post("/api/v1/auth/login", json={"email": "admin@example.com", "password": "wrong-password"}).status_code == 401
+
+
+def test_readiness_rejects_unmigrated_database(test_context, tmp_path, monkeypatch):
+    empty_engine = build_engine(f"sqlite:///{(tmp_path / 'empty.db').as_posix()}")
+    empty_factory = sessionmaker(bind=empty_engine)
+
+    def override_db():
+        db = empty_factory()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    monkeypatch.setitem(test_context["client"].app.dependency_overrides, get_db, override_db)
+    try:
+        response = test_context["client"].get("/api/v1/health/ready")
+    finally:
+        empty_engine.dispose()
+
+    assert response.status_code == 503
 
 
 def test_self_service_registration_creates_admin_and_returns_access_token(test_context):

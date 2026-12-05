@@ -17,12 +17,12 @@ from google.oauth2 import id_token
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from openpyxl import Workbook, load_workbook
-from sqlalchemy import func, or_, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func, inspect, or_, select
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.database import get_db
+from app.database import Base, get_db
 from app.models import (
     AuditEvent,
     ChecklistItem,
@@ -433,9 +433,11 @@ def health():
 @router.get("/health/ready")
 def health_ready(db: Session = Depends(get_db)):
     try:
-        db.execute(select(1))
-    except Exception:
+        existing_tables = set(inspect(db.get_bind()).get_table_names())
+    except SQLAlchemyError:
         raise HTTPException(status_code=503, detail="Database is not ready.")
+    if set(Base.metadata.tables).difference(existing_tables):
+        raise HTTPException(status_code=503, detail="Database schema is not migrated.")
     return {"status": "ready", "database": "connected"}
 
 
