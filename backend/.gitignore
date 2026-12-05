@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+*.py[cod]
+*.db
+storage/
+alembic/versions/__pycache__/
