@@ -554,16 +554,15 @@ function DocumentsPanel({ rfqId }: { rfqId: string }) {
 }
 
 async function downloadFile(path: string, filename: string) {
-  const base = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(/\/$/, '')
+  const backendBase = (import.meta.env.VITE_API_BASE_URL ?? 'https://the-software.onrender.com/api/v1').replace(/\/$/, '')
 
-  // FIX: If the path already contains /api/v1, use it exactly as the backend provided it.
-  const requestUrl = path.startsWith('/api/v1')
-    ? path
-    : /^https?:\/\//i.test(path)
-      ? path
-      : path.startsWith(base)
-        ? path
-        : `${base}${path.startsWith('/') ? path : `/${path}`}`
+  let requestUrl = path
+  if (path.startsWith('/api/v1')) {
+    requestUrl = path.replace('/api/v1', backendBase)
+  }
+  else if (!/^https?:\/\//i.test(path)) {
+    requestUrl = `${backendBase}${path.startsWith('/') ? path : `/${path}`}`
+  }
 
   const response = await fetch(requestUrl, {
     credentials: 'include',
