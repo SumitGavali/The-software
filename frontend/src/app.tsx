@@ -11,7 +11,7 @@ import type { User } from './lib/types'
 import { ErrorState, LoadingState } from './components/ui'
 import {
   AcceptInvitationPage, AuditPage, ChecklistItemsPage, ChecklistPage, CustomersPage, DashboardPage, HistoryPage,
-  LoginPage, ReportsPage, RfqCreatePage, RfqDetailPage, RfqListPage, SettingsPage, SignupPage,
+  DemoPage, LoginPage, ReportsPage, RfqCreatePage, RfqDetailPage, RfqListPage, SettingsPage, SignupPage,
 } from './pages'
 
 const navigation = [
@@ -171,6 +171,7 @@ function OrganisationSwitcher({ currentName, currentId, onSelect }: {
 
 export default function App() {
   return <Routes>
+    <Route path="/demo" element={<DemoPage />} />
     <Route path="/login" element={<LoginPage />} />
     <Route path="/signup" element={<SignupPage />} />
     <Route path="/accept-invitation" element={<AcceptInvitationPage />} />

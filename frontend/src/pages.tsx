@@ -113,6 +113,168 @@ function queryErrorMessage(error: unknown) {
   return error instanceof Error ? error.message : 'The request could not be completed.'
 }
 
+const productTourSteps = [
+  {
+    title: 'Capture each request',
+    heading: 'Keep every RFQ in one workspace',
+    description: 'Create a request, assign an owner, set a due date and follow its status from first review to handoff.',
+    rows: [
+      ['RFQ reference', 'RFQ-2048'],
+      ['Customer', 'Northstar Components'],
+      ['Process', 'CNC machining'],
+      ['Status', 'Review required'],
+    ],
+    note: 'Search and filter requests by customer, process, owner or status.',
+  },
+  {
+    title: 'Read source files',
+    heading: 'Bring the documents into the review',
+    description: 'Upload drawings, emails, spreadsheets and specifications. Extracted details stay connected to their source so your team can check them.',
+    rows: [
+      ['Customer request.pdf', 'Processed'],
+      ['Part drawing rev B.pdf', 'Processed'],
+      ['Material', 'Aluminium 6061 · page 2'],
+      ['Quantity', '250 · request spreadsheet'],
+    ],
+    note: 'Unclear or unreadable files are flagged for a person to review.',
+  },
+  {
+    title: 'Review with evidence',
+    heading: 'Spot gaps and resolve differences',
+    description: 'Check extracted fields, missing requirements and conflicting values. Confirm or correct information before it moves forward.',
+    rows: [
+      ['Material grade', 'Confirmed · drawing page 2'],
+      ['Surface finish', 'Missing · needs review'],
+      ['Drawing revision', 'Conflict · A vs B'],
+      ['Decision history', 'Recorded with source'],
+    ],
+    note: 'The tool highlights findings; your team makes the decisions.',
+  },
+  {
+    title: 'Use your own process',
+    heading: 'Make checks fit the way you work',
+    description: 'Set up process checklists and cost-driver rules for the details your team needs to review on each kind of job.',
+    rows: [
+      ['Machining checklist', '6 requirements'],
+      ['Material certificate', 'Required'],
+      ['Tight tolerance', 'Flag for review'],
+      ['Conditional checks', 'Applied when relevant'],
+    ],
+    note: 'Admins can manage templates and rules for their organisation.',
+  },
+  {
+    title: 'Find useful context',
+    heading: 'Learn from your own quote history',
+    description: 'Search imported historical quotes for similar work. Past records provide context for your team; they are not automatic price recommendations.',
+    rows: [
+      ['Similar part', 'Bracket · 82% match'],
+      ['Process', 'CNC machining'],
+      ['Previous record', 'Quote history · 2025'],
+      ['Team access', 'Roles and activity history'],
+    ],
+    note: 'Your organisation’s records stay in its private workspace.',
+  },
+  {
+    title: 'Share a clear handoff',
+    heading: 'Know what is ready to move forward',
+    description: 'See readiness blockers, resolve the required checks and create Excel or PDF handoff reports for the requests you choose.',
+    rows: [
+      ['Readiness', '2 items to review'],
+      ['Open issues', 'Clearly listed'],
+      ['Export format', 'Excel or PDF'],
+      ['Activity', 'Review decisions recorded'],
+    ],
+    note: 'Unresolved items can remain visible in the handoff instead of being hidden.',
+  },
+] as const
+
+export function DemoPage() {
+  const [activeStep, setActiveStep] = useState(0)
+  const step = productTourSteps[activeStep]
+  const isLastStep = activeStep === productTourSteps.length - 1
+  const goToStep = (nextStep: number) => {
+    setActiveStep(Math.max(0, Math.min(productTourSteps.length - 1, nextStep)))
+  }
+  return <main className="product-demo">
+    <header className="demo-header">
+      <Link className="brand demo-brand" to="/login" aria-label="RFQ Desk sign in">
+        <span className="brand-mark">RQ</span><span><strong>RFQ Desk</strong><small>Quotation workspace</small></span>
+      </Link>
+      <nav aria-label="Demo navigation">
+        <Link className="demo-signin-link" to="/login">Sign in</Link>
+        <Link className="button button-primary" to="/signup">Create an account</Link>
+      </nav>
+    </header>
+    <section className="demo-intro">
+      <span className="demo-eyebrow">A guided product tour</span>
+      <h1>From incoming request to a clear quote handoff.</h1>
+      <p>RFQ Desk brings request details, source documents, review checks and team decisions together, so your team can spend less time chasing information and more time reviewing it.</p>
+      <div className="demo-promise"><Check size={16} /> Explore every step with sample data. No account or payment needed.</div>
+    </section>
+    <section className="demo-tour" aria-label="Interactive product tour">
+      <div className="demo-step-list" aria-label="Tour steps">
+        {productTourSteps.map((item, index) => <button
+          key={item.title}
+          type="button"
+          className={`demo-step-button ${index === activeStep ? 'demo-step-active' : ''}`}
+          aria-label={`Step ${index + 1}: ${item.title}`}
+          aria-current={index === activeStep ? 'step' : undefined}
+          onClick={() => goToStep(index)}
+        >
+          <span className="demo-step-number">{index < activeStep ? <Check size={14} /> : index + 1}</span>
+          <span>{item.title}</span>
+        </button>)}
+      </div>
+      <div className="demo-tour-content" aria-live="polite">
+        <div className="demo-copy">
+          <span className="demo-eyebrow">Step {activeStep + 1} of {productTourSteps.length}</span>
+          <h2>{step.heading}</h2>
+          <p>{step.description}</p>
+          <ul className="demo-benefits">
+            {step.rows.map(([label, value]) => <li key={label}><Check size={15} /><span><strong>{label}:</strong> {value}</span></li>)}
+          </ul>
+          <div className="demo-note">{step.note}</div>
+        </div>
+        <div className="demo-preview" aria-label={`Illustrative ${step.title.toLowerCase()} screen`}>
+          <div className="demo-preview-heading">
+            <div><span className="demo-window-dots"><i /><i /><i /></span><strong>{step.title}</strong></div>
+            <span className="demo-sample-label">Sample data</span>
+          </div>
+          <div className="demo-preview-body">
+            <div className="demo-preview-toolbar"><span>RFQ-2048</span><span className="demo-status">In review</span></div>
+            <div className="demo-preview-rows">
+              {step.rows.map(([label, value], index) => <div className="demo-preview-row" key={label}>
+                <span>{label}</span><strong className={index === 1 && activeStep === 2 ? 'demo-warning' : ''}>{value}</strong>
+              </div>)}
+            </div>
+            <div className="demo-preview-note"><Check size={15} /> {step.note}</div>
+          </div>
+        </div>
+      </div>
+      <div className="demo-tour-controls">
+        <button className="button button-secondary" type="button" onClick={() => goToStep(activeStep - 1)} disabled={activeStep === 0}>
+          <ArrowLeft size={15} /> Previous
+        </button>
+        <span className="demo-progress-label">{activeStep + 1} / {productTourSteps.length}</span>
+        {isLastStep
+          ? <Link className="button button-primary" to="/signup">Create your workspace <ArrowRight size={15} /></Link>
+          : <button className="button button-primary" type="button" onClick={() => goToStep(activeStep + 1)}>Next: {productTourSteps[activeStep + 1].title} <ArrowRight size={15} /></button>}
+      </div>
+    </section>
+    <section className="demo-value" aria-labelledby="demo-value-title">
+      <span className="demo-eyebrow">Built for clearer RFQ reviews</span>
+      <h2 id="demo-value-title">A more dependable way to prepare a quote.</h2>
+      <div className="demo-value-grid">
+        <article><h3>Less back-and-forth</h3><p>Keep request details and source documents together, with clear owners and next steps.</p></article>
+        <article><h3>Fewer missed details</h3><p>Surface missing requirements and document conflicts before a request is marked ready.</p></article>
+        <article><h3>Decisions you can follow</h3><p>Keep evidence, review choices and handoff reports easy for the team to check.</p></article>
+      </div>
+      <Link className="button button-primary" to="/signup">Set up your workspace <ArrowRight size={15} /></Link>
+    </section>
+    <footer className="demo-footer">RFQ Desk helps organise the review. Your team stays in control of quote decisions.</footer>
+  </main>
+}
+
 export function LoginPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -149,6 +311,7 @@ export function LoginPage() {
       <div className="brand login-brand"><div className="brand-mark">RQ</div><div><strong>RFQ Desk</strong><small>Quotation workspace</small></div></div>
       <h1>Sign in</h1>
       <p className="muted">Access your organisation’s RFQ review workspace.</p>
+      <Link className="login-demo-link" to="/demo"><span><strong>New to RFQ Desk?</strong><small>Take the free tour and explore all features with sample data.</small></span><span className="button button-secondary">Start tour <ArrowRight size={14} /></span></Link>
       {message && <div className="form-alert" role="alert">{message}</div>}
       <form className="form-stack" onSubmit={form.handleSubmit((values) => login.mutate(values))}>
         <label>Email address<input type="email" autoComplete="username" {...form.register('email')} /></label>
